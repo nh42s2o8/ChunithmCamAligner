@@ -1,0 +1,40 @@
+{
+  "obs": {
+    "host": "127.0.0.1",
+    "port": 4455,
+    "password": "",
+    "scene_name": "",
+    "game_source": "",
+    "camera_source": ""
+  },
+  "alignment": {
+    "preset": "track_bottom",
+    "norm_left": 0.1743,
+    "norm_right": 0.8272,
+    "norm_y_gap": 0.0,
+    "offset_x_px": 0.0,
+    "offset_y_px": 0.0,
+    "width_scale_pct": 100.0,
+    "anchor_mode": "top",
+    "auto_crop": true,
+    "crop_pad_left_pct": 14.0,
+    "crop_pad_right_pct": 13.0,
+    "crop_pad_top_pct": 5.0,
+    "crop_pad_bottom_pct": 45.0,
+    "lock_aspect_ratio": true,
+    "height_scale_pct": 100.0,
+    "flip_180": true,
+    "keep_camera_below_game": true
+  },
+  "detection": {
+    "capture_frames": 3,
+    "capture_interval_ms": 90,
+    "brightness_threshold": 0,
+    "exclude_chevron_bezel": true,
+    "auto_detect_game_line": false
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 18765
+  }
+}

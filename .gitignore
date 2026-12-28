@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller build outputs (uploaded via GitHub Releases instead)
+build/
+dist/
+*.zip
+
+# Local user config (contains local OBS password / scene names)
+config.json
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

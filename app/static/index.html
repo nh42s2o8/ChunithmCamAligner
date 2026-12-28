@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中二节奏手台 OBS 自动对齐工具</title>
+  <style>
+    :root {
+      --bg: #15171e;
+      --panel: #1e212b;
+      --panel-2: #252936;
+      --border: #323748;
+      --text: #e8ecf4;
+      --muted: #939db5;
+      --accent: #00d68f;
+      --blue: #4c8dff;
+      --amber: #ffb830;
+      --danger: #ff5c72;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #101218;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill.ok { color: var(--accent); border-color: rgba(0, 214, 143, 0.4); background: rgba(0, 214, 143, 0.1); }
+    .pill.warn { color: var(--amber); border-color: rgba(255, 184, 48, 0.4); background: rgba(255, 184, 48, 0.1); }
+    .pill.err { color: var(--danger); border-color: rgba(255, 92, 114, 0.4); background: rgba(255, 92, 114, 0.1); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
+    }
+
+    .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 10px;
+      color: #f3f6fc;
+    }
+    .card-title small { color: var(--muted); font-weight: 400; font-size: 11px; }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover:not(:disabled) { border-color: #55607e; background: #2c3142; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #00c482, #00a896);
+      border-color: transparent;
+      color: #091310;
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 14.5px;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #00e096, #00bfa8);
+      box-shadow: 0 4px 16px rgba(0, 214, 143, 0.28);
+    }
+    .btn-blue { background: rgba(76, 141, 255, 0.16); border-color: rgba(76, 141, 255, 0.45); color: #8cb6ff; }
+    .btn-blue:hover:not(:disabled) { background: rgba(76, 141, 255, 0.28); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .field:last-child { margin-bottom: 0; }
+    label { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%;
+      background: #13161e;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text);
+      margin: 6px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .canvas-wrap canvas, .canvas-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+    .empty-hint {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .metric {
+      background: #13161e;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .metric b { color: var(--text); font-weight: 600; }
+    .hint-banner {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(255, 184, 48, 0.1);
+      border: 1px solid rgba(255, 184, 48, 0.35);
+      color: #ffd57e;
+      font-size: 12px;
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      max-width: 440px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #1f2533;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      font-size: 12.5px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { border-color: var(--danger); }
+
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12px;
+      user-select: none;
+      padding: 2px 0;
+    }
+    details[open] summary { margin-bottom: 8px; color: var(--text); }
+    .mono { font-family: Consolas, Monaco, monospace; font-size: 11.5px; }
+    .tip-box {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: #13161e;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      line-height: 1.55;
+    }
+    .tip-box b { color: var(--text); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>中二节奏手台 OBS 自动对齐</span>
+    </div>
+    <span class="pill" id="obsStatusPill">未连接 OBS</span>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Controls -->
+    <section class="col">
+      <!-- Primary Actions -->
+      <div class="card">
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn-primary" id="btnAutoAlign" onclick="doAutoAlign()">
+            ⚡ 一键识别并对齐 OBS
+          </button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-blue" style="flex:1;" id="btnDetect" onclick="doDetect()">🔍 识别并预览</button>
+          <button style="flex:1;" id="btnApply" onclick="doApply()" disabled>✅ 应用到 OBS</button>
+          <button class="btn-sm" id="btnUndo" onclick="doUndo()" disabled title="恢复调整前的 OBS 位置与大小">↩️ 撤销</button>
+        </div>
+        <label class="check-row" style="margin-top:8px;">
+          <input type="checkbox" id="chkLiveSync" checked />
+          <span>拖动四角或微调滑块时，实时同步更新 OBS 画面</span>
+        </label>
+      </div>
+
+      <!-- OBS Connection -->
+      <div class="card">
+        <div class="card-title">
+          <span>OBS 连接与来源选择</span>
+          <button class="btn-sm btn-blue" onclick="connectOBS()">连接 / 刷新</button>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>WebSocket 地址</label>
+            <input type="text" id="obsHost" value="127.0.0.1" />
+          </div>
+          <div class="field">
+            <label>端口</label>
+            <input type="number" id="obsPort" value="4455" />
+          </div>
+        </div>
+        <div class="field">
+          <label>密码 <small style="color:var(--muted)">(未设密码可留空)</small></label>
+          <input type="password" id="obsPassword" placeholder="OBS WebSocket 密码" />
+        </div>
+        <div class="field">
+          <label>当前场景</label>
+          <select id="selScene" onchange="onSceneChange()"></select>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>游戏画面源</label>
+            <select id="selGame" onchange="saveCurrentConfig()"></select>
+          </div>
+          <div class="field">
+            <label>手台摄像头源</label>
+            <select id="selCam" onchange="saveCurrentConfig()"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alignment & Fine Tune -->
+      <div class="card">
+        <div class="card-title">
+          <span>对齐模式与微调</span>
+          <button class="btn-sm" onclick="resetOffsets()">重置微调</button>
+        </div>
+        <div class="field">
+          <label>判定线对齐基准</label>
+          <select id="selPreset" onchange="onPresetChange()">
+            <option value="track_bottom">轨道底边对齐（推荐 · 与直播切片一致）</option>
+            <option value="judgment_line">判定线严格对齐（金色判定线宽度）</option>
+            <option value="custom">自定义比例</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>水平偏移 <span class="mono" id="valOffsetX">0 px</span></label>
+          <input type="range" id="rngOffsetX" min="-80" max="80" step="1" value="0" oninput="onSliderChange()" />
+        </div>
+        <div class="field">
+          <label>垂直间距微调 <span class="mono" id="valOffsetY">0 px</span></label>
+          <input type="range" id="rngOffsetY" min="-60" max="100" step="1" value="0" oninput="onSliderChange()" />
+        </div>
+        <div class="field">
+          <label>宽度微调 <span class="mono" id="valWidthPct">100%</span></label>
+          <input type="range" id="rngWidthPct" min="85" max="115" step="0.5" value="100" oninput="onSliderChange()" />
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="chkFlip180" checked onchange="onSliderChange()" />
+          <span>摄像头画面倒置旋转 180°（倒装支架必选）</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chkBelowGame" checked onchange="saveCurrentConfig()" />
+          <span>自动将摄像头图层置于游戏源下方（绝不盖住游戏画面）</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chkAutoCrop" checked onchange="onSliderChange()" />
+          <span>自动裁剪手台四周多余背景（仿切片紧凑框选）</span>
+        </label>
+
+        <details>
+          <summary>高级设置（裁剪边距 / 采帧数 / 边框剔除）</summary>
+          <div class="field-grid">
+            <div class="field">
+              <label>左裁剪边距 <span class="mono" id="valPadL">14%</span></label>
+              <input type="range" id="rngPadL" min="0" max="35" step="1" value="14" oninput="onSliderChange()" />
+            </div>
+            <div class="field">
+              <label>右裁剪边距 <span class="mono" id="valPadR">13%</span></label>
+              <input type="range" id="rngPadR" min="0" max="35" step="1" value="13" oninput="onSliderChange()" />
+            </div>
+            <div class="field">
+              <label>上裁剪边距 <span class="mono" id="valPadT">0%</span></label>
+              <input type="range" id="rngPadT" min="0" max="60" step="1" value="0" oninput="onSliderChange()" />
+            </div>
+            <div class="field">
+              <label>下裁剪边距 <span class="mono" id="valPadB">52%</span></label>
+              <input type="range" id="rngPadB" min="0" max="120" step="5" value="52" oninput="onSliderChange()" />
+            </div>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label>多帧融合采帧数</label>
+              <input type="number" id="numFrames" min="1" max="10" value="3" onchange="saveCurrentConfig()" />
+            </div>
+            <div class="field">
+              <label>亮度阈值 (0=自动)</label>
+              <input type="number" id="numThresh" min="0" max="240" value="0" onchange="saveCurrentConfig()" />
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkExcludeBezel" checked onchange="saveCurrentConfig()" />
+            <span>自动剔除手台两侧反光金属斜边（TASOLLER 等）</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chkAutoGameLine" onchange="saveCurrentConfig()" />
+            <span>打歌画面下直接自动检测金色判定线位置</span>
+          </label>
+        </details>
+      </div>
+
+      <div class="tip-box">
+        <b>开播前快速校准小贴士：</b><br />
+        1. 无需进歌，只要游戏源在 OBS 中已摆好位置、手台已亮灯即可直接校准。<br />
+        2. 建议在 OBS 场景列表中把 <b>游戏画面源放在手台摄像头源上方</b>，可自然遮盖摄像头顶部裁剪边缘。<br />
+        3. 配置保存一次后，以后开播前可直接双击 <b>一键静默对齐.bat</b> 秒级完成对齐！
+      </div>
+    </section>
+
+    <!-- Right Column: Visual Previews -->
+    <section class="col">
+      <!-- Composite Alignment Preview -->
+      <div class="card">
+        <div class="card-title">
+          <span>对齐效果模拟预览（16 轨道辅助线）</span>
+          <small id="tfSummary" class="mono">等待识别...</small>
+        </div>
+        <div class="canvas-wrap" id="previewWrap">
+          <div class="empty-hint" id="previewEmpty">
+            连接 OBS 后点击 <b>「一键识别并对齐 OBS」</b> 或 <b>「识别并预览」</b>，<br />
+            此处将显示游戏判定线与手台 16 键对齐后的实时合成预览。
+          </div>
+          <img id="previewImg" style="display:none;" alt="对齐效果预览" />
+        </div>
+        <div class="hint-banner" id="tiltHint"></div>
+      </div>
+
+      <!-- Interactive 4-corner Camera Detection Canvas -->
+      <div class="card">
+        <div class="card-title">
+          <span>手台触摸区域识别结果 <small>（可拖动 4 个橙色角点微调）</small></span>
+          <span class="pill" id="confPill">--</span>
+        </div>
+        <div class="canvas-wrap" id="camCanvasWrap">
+          <div class="empty-hint" id="camEmpty">
+            尚未抓取摄像头画面。<br />
+            本工具直接通过 OBS WebSocket 抓帧，不会占用或冲突你的摄像头设备！
+          </div>
+          <canvas id="camCanvas" style="display:none; cursor:crosshair;"></canvas>
+        </div>
+        <div class="metrics" id="detMetrics" style="display:none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      config: null,
+      presets: {},
+      rawImgObj: null,
+      corners: null,
+      draggingKey: null,
+      recalcTimer: null,
+      hasDetection: false,
+    };
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (isErr ? " err" : "");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = "toast"; }, 4000);
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `请求失败 (${res.status})`);
+      }
+      return data;
+    }
+
+    function setBusy(busy) {
+      document.getElementById("btnAutoAlign").disabled = busy;
+      document.getElementById("btnDetect").disabled = busy;
+      document.getElementById("btnApply").disabled = busy || !state.hasDetection;
+    }
+
+    function readFormPayload() {
+      const presetKey = document.getElementById("selPreset").value;
+      const preset = state.presets[presetKey] || {};
+      const align = {
+        preset: presetKey,
+        offset_x_px: parseFloat(document.getElementById("rngOffsetX").value),
+        offset_y_px: parseFloat(document.getElementById("rngOffsetY").value),
+        width_scale_pct: parseFloat(document.getElementById("rngWidthPct").value),
+        flip_180: document.getElementById("chkFlip180").checked,
+        keep_camera_below_game: document.getElementById("chkBelowGame").checked,
+        auto_crop: document.getElementById("chkAutoCrop").checked,
+        crop_pad_left_pct: parseFloat(document.getElementById("rngPadL").value),
+        crop_pad_right_pct: parseFloat(document.getElementById("rngPadR").value),
+        crop_pad_top_pct: parseFloat(document.getElementById("rngPadT").value),
+        crop_pad_bottom_pct: parseFloat(document.getElementById("rngPadB").value),
+      };
+      if (presetKey !== "custom" && preset.norm_left !== undefined) {
+        align.norm_left = preset.norm_left;
+        align.norm_right = preset.norm_right;
+        align.norm_y_gap = preset.norm_y_gap;
+      }
+      return {
+        obs: {
+          host: document.getElementById("obsHost").value.trim(),
+          port: parseInt(document.getElementById("obsPort").value, 10) || 4455,
+          password: document.getElementById("obsPassword").value,
+          scene_name: document.getElementById("selScene").value,
+          game_source: document.getElementById("selGame").value,
+          camera_source: document.getElementById("selCam").value,
+        },
+        alignment: align,
+        detection: {
+          capture_frames: parseInt(document.getElementById("numFrames").value, 10) || 3,
+          brightness_threshold: parseInt(document.getElementById("numThresh").value, 10) || 0,
+          exclude_chevron_bezel: document.getElementById("chkExcludeBezel").checked,
+          auto_detect_game_line: document.getElementById("chkAutoGameLine").checked,
+        },
+      };
+    }
+
+    function updateSliderLabels() {
+      document.getElementById("valOffsetX").textContent = document.getElementById("rngOffsetX").value + " px";
+      document.getElementById("valOffsetY").textContent = document.getElementById("rngOffsetY").value + " px";
+      document.getElementById("valWidthPct").textContent = document.getElementById("rngWidthPct").value + "%";
+      document.getElementById("valPadL").textContent = document.getElementById("rngPadL").value + "%";
+      document.getElementById("valPadR").textContent = document.getElementById("rngPadR").value + "%";
+      document.getElementById("valPadT").textContent = document.getElementById("rngPadT").value + "%";
+      document.getElementById("valPadB").textContent = document.getElementById("rngPadB").value + "%";
+    }
+
+    function applyConfigToForm(cfg) {
+      state.config = cfg;
+      document.getElementById("obsHost").value = cfg.obs.host || "127.0.0.1";
+      document.getElementById("obsPort").value = cfg.obs.port || 4455;
+      document.getElementById("obsPassword").value = cfg.obs.password || "";
+      document.getElementById("selPreset").value = cfg.alignment.preset || "track_bottom";
+      document.getElementById("rngOffsetX").value = cfg.alignment.offset_x_px ?? 0;
+      document.getElementById("rngOffsetY").value = cfg.alignment.offset_y_px ?? 0;
+      document.getElementById("rngWidthPct").value = cfg.alignment.width_scale_pct ?? 100;
+      document.getElementById("chkFlip180").checked = cfg.alignment.flip_180 !== false;
+      document.getElementById("chkBelowGame").checked = cfg.alignment.keep_camera_below_game !== false;
+      document.getElementById("chkAutoCrop").checked = cfg.alignment.auto_crop !== false;
+      document.getElementById("rngPadL").value = cfg.alignment.crop_pad_left_pct ?? 14;
+      document.getElementById("rngPadR").value = cfg.alignment.crop_pad_right_pct ?? 13;
+      document.getElementById("rngPadT").value = cfg.alignment.crop_pad_top_pct ?? 0;
+      document.getElementById("rngPadB").value = cfg.alignment.crop_pad_bottom_pct ?? 52;
+      document.getElementById("numFrames").value = cfg.detection.capture_frames ?? 3;
+      document.getElementById("numThresh").value = cfg.detection.brightness_threshold ?? 0;
+      document.getElementById("chkExcludeBezel").checked = cfg.detection.exclude_chevron_bezel !== false;
+      document.getElementById("chkAutoGameLine").checked = !!cfg.detection.auto_detect_game_line;
+      updateSliderLabels();
+    }
+
+    function populateSelect(selId, options, selectedVal) {
+      const sel = document.getElementById(selId);
+      sel.innerHTML = "";
+      if (!options.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "（请先连接 OBS）";
+        sel.appendChild(opt);
+        return;
+      }
+      for (const item of options) {
+        const opt = document.createElement("option");
+        opt.value = item.value;
+        opt.textContent = item.label;
+        if (item.value === selectedVal) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    async function connectOBS(silent = false) {
+      try {
+        const payload = readFormPayload();
+        const res = await api("/api/obs/connect", "POST", { obs: payload.obs });
+        const obs = res.obs;
+        const pill = document.getElementById("obsStatusPill");
+        pill.textContent = `已连接 OBS ${obs.obsVersion} (${obs.baseWidth}×${obs.baseHeight})`;
+        pill.className = "pill ok";
+
+        populateSelect(
+          "selScene",
+          obs.scenes.map((s) => ({ value: s, label: s })),
+          res.config.obs.scene_name || res.scene_name
+        );
+        const nonGroups = res.items.filter((it) => !it.isGroup);
+        const srcOpts = nonGroups.map((it) => ({
+          value: it.sourceName,
+          label: `${it.sourceName}${it.enabled ? "" : " [已隐藏]"}`,
+        }));
+        populateSelect("selGame", srcOpts, res.config.obs.game_source || res.guessed.game_source);
+        populateSelect("selCam", srcOpts, res.config.obs.camera_source || res.guessed.camera_source);
+        if (!silent) showToast("已连接到 OBS Studio！");
+      } catch (err) {
+        const pill = document.getElementById("obsStatusPill");
+        pill.textContent = "未连接 OBS";
+        pill.className = "pill err";
+        if (!silent) showToast(err.message, true);
+      }
+    }
+
+    async function onSceneChange() {
+      const sceneName = document.getElementById("selScene").value;
+      if (!sceneName) return;
+      try {
+        const res = await api("/api/obs/scene-items", "POST", { scene_name: sceneName });
+        const nonGroups = res.items.filter((it) => !it.isGroup);
+        const srcOpts = nonGroups.map((it) => ({
+          value: it.sourceName,
+          label: `${it.sourceName}${it.enabled ? "" : " [已隐藏]"}`,
+        }));
+        populateSelect("selGame", srcOpts, res.guessed.game_source || (srcOpts[0]?.value || ""));
+        populateSelect("selCam", srcOpts, res.guessed.camera_source || (srcOpts[0]?.value || ""));
+        await saveCurrentConfig();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function saveCurrentConfig() {
+      try {
+        await api("/api/config", "POST", readFormPayload());
+      } catch (_) {}
+    }
+
+    function onPresetChange() {
+      onSliderChange();
+    }
+
+    function resetOffsets() {
+      document.getElementById("rngOffsetX").value = 0;
+      document.getElementById("rngOffsetY").value = 0;
+      document.getElementById("rngWidthPct").value = 100;
+      updateSliderLabels();
+      onSliderChange();
+    }
+
+    function onSliderChange() {
+      updateSliderLabels();
+      if (!state.hasDetection) {
+        saveCurrentConfig();
+        return;
+      }
+      clearTimeout(state.recalcTimer);
+      state.recalcTimer = setTimeout(() => triggerRecalculate(), 90);
+    }
+
+    async function triggerRecalculate() {
+      try {
+        const payload = readFormPayload();
+        if (state.corners) payload.corners = state.corners;
+        payload.apply_immediately = document.getElementById("chkLiveSync").checked;
+        const res = await api("/api/recalculate", "POST", payload);
+        renderResult(res, false);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function doDetect() {
+      setBusy(true);
+      try {
+        const res = await api("/api/detect", "POST", readFormPayload());
+        renderResult(res, true);
+        showToast("手台区域识别完成！可检查预览或拖动角点后点击「应用到 OBS」。");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function doAutoAlign() {
+      setBusy(true);
+      try {
+        const res = await api("/api/auto-align", "POST", readFormPayload());
+        renderResult(res, true);
+        showToast(res.message || "已自动识别并在 OBS 中完成对齐！");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function doApply() {
+      setBusy(true);
+      try {
+        const res = await api("/api/apply", "POST", {});
+        document.getElementById("btnUndo").disabled = !res.can_undo;
+        showToast(res.message || "已应用到 OBS！");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function doUndo() {
+      try {
+        const res = await api("/api/undo", "POST", {});
+        document.getElementById("btnUndo").disabled = !res.can_undo;
+        showToast(res.message || "已恢复上次位置");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function renderResult(res, reloadRawImg = true) {
+      state.hasDetection = true;
+      document.getElementById("btnApply").disabled = false;
+      document.getElementById("btnUndo").disabled = !res.can_undo;
+
+      const det = res.detection;
+      const tf = res.transform;
+      state.corners = {
+        tl: [...det.tl],
+        tr: [...det.tr],
+        br: [...det.br],
+        bl: [...det.bl],
+      };
+
+      const prevImg = document.getElementById("previewImg");
+      prevImg.src = res.preview_image;
+      prevImg.style.display = "block";
+      document.getElementById("previewEmpty").style.display = "none";
+
+      const hintEl = document.getElementById("tiltHint");
+      if (res.tilt_hint) {
+        hintEl.textContent = "💡 " + res.tilt_hint;
+        hintEl.style.display = "block";
+      } else {
+        hintEl.style.display = "none";
+      }
+
+      document.getElementById("tfSummary").textContent =
+        `旋转 ${tf.rotation >= 0 ? "+" : ""}${tf.rotation}° | 缩放 ${tf.scaleX.toFixed(3)}× | 位置 (${tf.positionX}, ${tf.positionY})`;
+
+      const confPct = Math.round(det.confidence * 100);
+      const confPill = document.getElementById("confPill");
+      confPill.textContent = `置信度 ${confPct}%`;
+      confPill.className = "pill " + (confPct >= 80 ? "ok" : confPct >= 55 ? "warn" : "err");
+
+      const metricsEl = document.getElementById("detMetrics");
+      metricsEl.style.display = "flex";
+      const items = [
+        `倾角 <b>${det.angle_deg >= 0 ? "+" : ""}${det.angle_deg}°</b>`,
+        `识别尺寸 <b>${Math.round(det.width_px)}×${Math.round(det.height_px)} px</b>`,
+        `宽高比 <b>${det.aspect_ratio}</b>`,
+        `裁剪 <b>L:${tf.cropLeft} T:${tf.cropTop} R:${tf.cropRight} B:${tf.cropBottom}</b>`,
+      ];
+      if (det.notes) items.push(`<span style="color:var(--accent)">${det.notes}</span>`);
+      metricsEl.innerHTML = items.map((s) => `<div class="metric">${s}</div>`).join("");
+
+      if (reloadRawImg && res.raw_image) {
+        const img = new Image();
+        img.onload = () => {
+          state.rawImgObj = img;
+          document.getElementById("camEmpty").style.display = "none";
+          const cv = document.getElementById("camCanvas");
+          cv.style.display = "block";
+          cv.width = img.naturalWidth;
+          cv.height = img.naturalHeight;
+          drawCamCanvas();
+        };
+        img.src = res.raw_image;
+      } else {
+        drawCamCanvas();
+      }
+    }
+
+    function drawCamCanvas() {
+      const cv = document.getElementById("camCanvas");
+      const img = state.rawImgObj;
+      const c = state.corners;
+      if (!img || !c) return;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(c.tl[0], c.tl[1]);
+      ctx.lineTo(c.tr[0], c.tr[1]);
+      ctx.lineTo(c.br[0], c.br[1]);
+      ctx.lineTo(c.bl[0], c.bl[1]);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(0, 214, 143, 0.14)";
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, cv.width / 640);
+      ctx.strokeStyle = "#00f0a0";
+      ctx.stroke();
+
+      for (let k = 1; k < 16; k++) {
+        const t = k / 16;
+        const tx = c.tl[0] + t * (c.tr[0] - c.tl[0]);
+        const ty = c.tl[1] + t * (c.tr[1] - c.tl[1]);
+        const bx = c.bl[0] + t * (c.br[0] - c.bl[0]);
+        const by = c.bl[1] + t * (c.br[1] - c.bl[1]);
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(bx, by);
+        ctx.strokeStyle = k === 8 ? "#ffd000" : "rgba(0, 240, 160, 0.75)";
+        ctx.lineWidth = k === 8 ? Math.max(2.5, cv.width / 540) : Math.max(1, cv.width / 960);
+        ctx.stroke();
+      }
+
+      const r = Math.max(8, cv.width / 130);
+      for (const key of ["tl", "tr", "br", "bl"]) {
+        const [x, y] = c[key];
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = state.draggingKey === key ? "#ff4066" : "#ff8c00";
+        ctx.fill();
+        ctx.lineWidth = Math.max(2, r * 0.25);
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function canvasEventToImageXY(e) {
+      const cv = document.getElementById("camCanvas");
+      const rect = cv.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * cv.width;
+      const y = ((e.clientY - rect.top) / rect.height) * cv.height;
+      return [x, y];
+    }
+
+    function initCanvasDrag() {
+      const cv = document.getElementById("camCanvas");
+      cv.addEventListener("pointerdown", (e) => {
+        if (!state.corners) return;
+        const [x, y] = canvasEventToImageXY(e);
+        const hitR = Math.max(24, cv.width / 42);
+        let best = null, bestD = hitR;
+        for (const key of ["tl", "tr", "br", "bl"]) {
+          const [cx, cy] = state.corners[key];
+          const d = Math.hypot(x - cx, y - cy);
+          if (d < bestD) { bestD = d; best = key; }
+        }
+        if (best) {
+          state.draggingKey = best;
+          cv.setPointerCapture(e.pointerId);
+          drawCamCanvas();
+        }
+      });
+
+      cv.addEventListener("pointermove", (e) => {
+        if (!state.draggingKey || !state.corners) return;
+        const [x, y] = canvasEventToImageXY(e);
+        state.corners[state.draggingKey] = [
+          Math.max(0, Math.min(cv.width, x)),
+          Math.max(0, Math.min(cv.height, y)),
+        ];
+        drawCamCanvas();
+        clearTimeout(state.recalcTimer);
+        state.recalcTimer = setTimeout(() => triggerRecalculate(), 120);
+      });
+
+      const endDrag = () => {
+        if (state.draggingKey) {
+          state.draggingKey = null;
+          drawCamCanvas();
+          triggerRecalculate();
+        }
+      };
+      cv.addEventListener("pointerup", endDrag);
+      cv.addEventListener("pointercancel", endDrag);
+    }
+
+    async function bootstrap() {
+      initCanvasDrag();
+      try {
+        const res = await api("/api/config");
+        state.presets = res.presets || {};
+        applyConfigToForm(res.config);
+        document.getElementById("btnUndo").disabled = !res.can_undo;
+      } catch (err) {
+        showToast("加载配置失败: " + err.message, true);
+      }
+      await connectOBS(true);
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
